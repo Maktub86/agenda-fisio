@@ -21,12 +21,16 @@ data class Cita(
     val telefono: String,
     val nota: String = "",
     val recordado: Boolean = false,
+    val duracion: Int = 60,    // minutos que dura la cita (30 o 60)
 ) {
     val hora: String get() = horaTexto(minutos)
+    val horaFin: String get() = horaTexto((minutos + duracion) % (24 * 60))
+    val rango: String get() = rangoTexto(minutos, duracion)
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("fecha", fecha.toString()).put("min", minutos)
         .put("nombre", nombre).put("tel", telefono).put("nota", nota).put("rec", recordado)
+        .put("dur", duracion)
 
     companion object {
         fun fromJson(o: JSONObject) = Cita(
@@ -37,11 +41,16 @@ data class Cita(
             telefono = o.optString("tel"),
             nota = o.optString("nota"),
             recordado = o.optBoolean("rec"),
+            duracion = o.optInt("dur", 60), // las citas antiguas no tenían duración: 1 hora
         )
     }
 }
 
 fun horaTexto(min: Int) = "%d:%02d".format(min / 60, min % 60)
+
+/** "17:30–18:00" */
+fun rangoTexto(inicio: Int, duracion: Int) =
+    horaTexto(inicio) + "–" + horaTexto((inicio + duracion) % (24 * 60))
 
 fun nombreDia(fecha: LocalDate): String {
     val hoy = LocalDate.now()
@@ -114,6 +123,9 @@ object Ajustes {
     fun setConsulta(ctx: Context, v: String) = prefs(ctx).edit().putString("consulta", v).apply()
     fun mensaje(ctx: Context) = prefs(ctx).getString("mensaje", MENSAJE_POR_DEFECTO) ?: MENSAJE_POR_DEFECTO
     fun setMensaje(ctx: Context, v: String) = prefs(ctx).edit().putString("mensaje", v).apply()
+    /** La última duración elegida (30 o 60), para proponerla en la siguiente cita. */
+    fun ultimaDuracion(ctx: Context) = prefs(ctx).getInt("ultimaDuracion", 60)
+    fun setUltimaDuracion(ctx: Context, v: Int) = prefs(ctx).edit().putInt("ultimaDuracion", v).apply()
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

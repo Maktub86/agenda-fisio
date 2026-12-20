@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Notifications
@@ -43,10 +44,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -70,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -143,6 +148,8 @@ fun Pantalla(fechaPedida: LocalDate?, nuevaPedida: Boolean, alUsarPeticion: () -
     var editando by remember { mutableStateOf<Cita?>(null) }
     var creando by remember { mutableStateOf(false) }
     var ajustes by remember { mutableStateOf(false) }
+    var pestana by remember { mutableStateOf(0) } // 0 = Agenda, 1 = Galería
+    val galeria = remember { EstadoGaleria(ctx) }
     val recargar = { citas = Agenda.todas(ctx) }
 
     val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -152,7 +159,7 @@ fun Pantalla(fechaPedida: LocalDate?, nuevaPedida: Boolean, alUsarPeticion: () -
     LaunchedEffect(fechaPedida, nuevaPedida) {
         if (fechaPedida != null) { dia = fechaPedida; mes = YearMonth.from(fechaPedida) }
         if (nuevaPedida) creando = true
-        if (fechaPedida != null || nuevaPedida) { alUsarPeticion(); recargar() }
+        if (fechaPedida != null || nuevaPedida) { pestana = 0; alUsarPeticion(); recargar() }
     }
 
     val delDia = citas.filter { it.fecha == dia }
@@ -163,23 +170,43 @@ fun Pantalla(fechaPedida: LocalDate?, nuevaPedida: Boolean, alUsarPeticion: () -
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Agenda Fisio", fontWeight = FontWeight.SemiBold) },
+                title = { Text(if (pestana == 0) "Agenda Fisio" else "Galería de ejercicios", fontWeight = FontWeight.SemiBold) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 actions = {
-                    TextButton(onClick = { dia = LocalDate.now(); mes = YearMonth.now() }) { Text("Hoy") }
-                    IconButton(onClick = { ajustes = true }) { Icon(Icons.Filled.Settings, "Ajustes") }
+                    if (pestana == 0) {
+                        TextButton(onClick = { dia = LocalDate.now(); mes = YearMonth.now() }) { Text("Hoy") }
+                        IconButton(onClick = { ajustes = true }) { Icon(Icons.Filled.Settings, "Ajustes") }
+                    }
                 },
             )
         },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = pestana == 0,
+                    onClick = { pestana = 0 },
+                    icon = { Icon(Icons.Filled.DateRange, null) },
+                    label = { Text("Agenda") },
+                )
+                NavigationBarItem(
+                    selected = pestana == 1,
+                    onClick = { pestana = 1 },
+                    icon = { Icon(painterResource(R.drawable.ic_galeria), null) },
+                    label = { Text("Galería") },
+                )
+            }
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { creando = true },
-                icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text("Nueva cita") },
-            )
+            if (pestana == 0) {
+                ExtendedFloatingActionButton(
+                    onClick = { creando = true },
+                    icon = { Icon(Icons.Filled.Add, null) },
+                    text = { Text("Nueva cita") },
+                )
+            }
         },
     ) { pad ->
-        LazyColumn(
+        if (pestana == 1) PantallaGaleria(galeria, Modifier.padding(pad)) else LazyColumn(
             modifier = Modifier.fillMaxSize().padding(pad),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -328,10 +355,16 @@ fun FilaCita(cita: Cita, alEditar: () -> Unit, alRecordar: () -> Unit, alMarcar:
     Card(onClick = alEditar, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(10.dp)) {
-                Text(
-                    cita.hora, Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-                )
+                Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        cita.hora,
+                        color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                    )
+                    Text(
+                        "hasta " + cita.horaFin,
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f), fontSize = 11.sp,
+                    )
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -360,7 +393,9 @@ fun FilaCita(cita: Cita, alEditar: () -> Unit, alRecordar: () -> Unit, alMarcar:
 @Composable
 fun DialogoCita(fecha: LocalDate, cita: Cita?, alCerrar: () -> Unit, alGuardar: (Cita) -> Unit, alBorrar: (Cita) -> Unit) {
     val inicio = cita?.minutos ?: (10 * 60)
+    val ctx = LocalContext.current
     var minutos by remember { mutableStateOf(inicio) }
+    var duracion by remember { mutableStateOf(cita?.duracion ?: Ajustes.ultimaDuracion(ctx)) }
     var nombre by remember { mutableStateOf(cita?.nombre ?: "") }
     var telefono by remember { mutableStateOf(cita?.telefono ?: "") }
     var nota by remember { mutableStateOf(cita?.nota ?: "") }
@@ -382,7 +417,7 @@ fun DialogoCita(fecha: LocalDate, cita: Cita?, alCerrar: () -> Unit, alGuardar: 
         AlertDialog(
             onDismissRequest = { confirmarBorrar = false },
             title = { Text("¿Borrar la cita?") },
-            text = { Text("${cita.hora} · ${cita.nombre}. No se puede deshacer.") },
+            text = { Text("${cita.rango} · ${cita.nombre}. No se puede deshacer.") },
             confirmButton = { TextButton(onClick = { alBorrar(cita) }) { Text("Borrar") } },
             dismissButton = { TextButton(onClick = { confirmarBorrar = false }) { Text("Cancelar") } },
         )
@@ -396,7 +431,12 @@ fun DialogoCita(fecha: LocalDate, cita: Cita?, alCerrar: () -> Unit, alGuardar: 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(nombreDia(fecha) + " · " + fechaLarga(fecha), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton(onClick = { eligiendoHora = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Hora: " + horaTexto(minutos), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Hora: " + rangoTexto(minutos, duracion), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Duración", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FilterChip(selected = duracion == 30, onClick = { duracion = 30 }, label = { Text("30 min") })
+                    FilterChip(selected = duracion == 60, onClick = { duracion = 60 }, label = { Text("1 hora") })
                 }
                 OutlinedTextField(nombre, { nombre = it }, label = { Text("Paciente") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
@@ -413,11 +453,13 @@ fun DialogoCita(fecha: LocalDate, cita: Cita?, alCerrar: () -> Unit, alGuardar: 
             TextButton(
                 enabled = nombre.isNotBlank(),
                 onClick = {
+                    Ajustes.setUltimaDuracion(ctx, duracion)
                     alGuardar(
                         Cita(
                             id = cita?.id ?: Agenda.nuevoId(), fecha = fecha, minutos = minutos,
                             nombre = nombre.trim(), telefono = telefono.trim(), nota = nota.trim(),
                             recordado = (cita?.recordado ?: false) && cita?.minutos == minutos,
+                            duracion = duracion,
                         ),
                     )
                 },

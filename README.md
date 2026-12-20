@@ -5,11 +5,16 @@ App de Android para organizar las citas de una consulta de fisioterapia.
 ## Qué hace
 
 - **Calendario mensual**: pulsas un día y ves sus citas, **ordenadas por hora** automáticamente. Cada día muestra cuántas citas tiene.
-- **Nueva cita**: botón *Nueva cita* → eliges la hora, el nombre del paciente, su móvil y una nota opcional.
+- **Nueva cita**: botón *Nueva cita* → eliges la hora, la duración (**30 min o 1 hora**), el nombre del paciente, su móvil y una nota opcional. Cada cita muestra la hora de inicio y la de fin. Las citas antiguas se quedan en 1 hora.
 - **Recordatorio por WhatsApp**: en cada cita hay un botón *WhatsApp* que abre el chat del paciente con el mensaje ya escrito. Solo hay que pulsar enviar. La cita queda marcada como *Recordado*.
 - **Aviso al fisio**: cada día a las 19:00 (se puede cambiar) llega una notificación si mañana hay recordatorios sin enviar. Al tocarla se abre el día de mañana.
 - **Widget** para la pantalla de inicio: citas de hoy (desde las 18:00, las de mañana), con botón **+** para añadir.
 - **Ajustes** (rueda dentada): hora del aviso, nombre de la consulta y texto del mensaje.
+- **Galería de ejercicios** (pestaña de abajo): tu propio banco de imágenes de ejercicios.
+  - La primera vez eliges una carpeta del móvil (mejor una propia, por ejemplo *Ejercicios*). El nombre de cada imagen es el nombre del ejercicio. Las subcarpetas también se leen y su nombre sirve para buscar.
+  - **Añadir ejercicios**: eliges imágenes del móvil, les pones nombre (y, si quieres, otras palabras para encontrarlas) y se copian a la carpeta. También puedes dejar imágenes en la carpeta con otra app y pulsar *Actualizar*.
+  - **Buscador**: no distingue mayúsculas ni tildes y perdona faltas de ortografía ("puenet" encuentra "puente").
+  - Tocando un ejercicio lo ves grande y puedes cambiarle el nombre que se muestra y las palabras de búsqueda (el archivo no se modifica).
 
 Mensaje por defecto:
 

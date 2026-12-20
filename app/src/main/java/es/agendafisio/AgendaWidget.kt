@@ -87,7 +87,7 @@ class WidgetListService : RemoteViewsService() {
         override fun getViewAt(position: Int): RemoteViews {
             val c = citas.getOrNull(position) ?: return RemoteViews(ctx.packageName, R.layout.widget_fila)
             val v = RemoteViews(ctx.packageName, R.layout.widget_fila)
-            v.setTextViewText(R.id.fila_hora, c.hora)
+            v.setTextViewText(R.id.fila_hora, c.rango)
             v.setTextViewText(R.id.fila_nombre, c.nombre)
             v.setTextViewText(
                 R.id.fila_estado,
